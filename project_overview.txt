@@ -1,0 +1,57 @@
+# Resumen del Proyecto: Tienda E-Commerce (TP5)
+
+Este es un proyecto de aplicación de comercio electrónico completa, compuesta por dos partes principales: un backend para gestionar los datos y una aplicación móvil para que los usuarios interactúen con la tienda.
+
+## Arquitectura General
+
+1.  **Backend (Carpeta: `/backend`)**:
+    *   **Tecnología**: Está construido con **Strapi**, un CMS (Headless Content Management System) basado en Node.js y TypeScript.
+    *   **Función**: Su propósito es crear, gestionar y exponer una API REST para que la aplicación móvil (o cualquier otro cliente) pueda consumir los datos.
+    *   **Base de Datos**: Gestiona la información de productos, categorías, marcas, usuarios y órdenes.
+
+2.  **Aplicación Móvil (Carpeta: `/mobile`)**:
+    *   **Tecnología**: Es una aplicación móvil desarrollada con **React Native** y **Expo**, utilizando TypeScript.
+    *   **Función**: Proporciona la interfaz de usuario para que los clientes puedan registrarse, iniciar sesión, ver productos, agregarlos al carrito, gestionar favoritos y realizar compras.
+    *   **Comunicación**: Se conecta directamente a la API del backend para obtener y enviar información.
+
+---
+
+## Archivos Clave para una Presentación
+
+Aquí están los archivos más importantes que demuestran el funcionamiento y la estructura del proyecto.
+
+### Backend (Strapi)
+
+1.  **`backend/src/api/product/content-types/product/schema.json`**
+    *   **¿Qué es?**: Es la definición del "modelo" o la estructura de datos de un producto.
+    *   **¿Por qué es importante?**: Muestra qué campos tiene un producto (ej: nombre, descripción, precio, imagen, stock). Es la base sobre la cual funciona toda la gestión de productos. Strapi usa este archivo para autogenerar la interfaz de administración y los endpoints de la API.
+
+2.  **`backend/src/api/order/controllers/order.ts`**
+    *   **¿Qué es?**: Es el controlador que maneja la lógica de negocio para las órdenes.
+    *   **¿Por qué es importante?**: Contiene funciones clave, como la que permite a un usuario crear una nueva orden. Este archivo recibe la petición desde el móvil, procesa los datos (ej: verifica el stock, calcula el total) y guarda la orden en la base de datos.
+
+3.  **`backend/src/api/order/routes/order.ts`**
+    *   **¿Qué es?**: Define las rutas (URLs) de la API para las órdenes.
+    *   **¿Por qué es importante?**: Conecta una URL y un método HTTP (ej: `POST /api/orders`) con la función correspondiente en el controlador. También es donde se aplican políticas de seguridad, como `is-owner-or-admin`, para asegurar que solo los usuarios autorizados puedan acceder a la información.
+
+### Aplicación Móvil (React Native)
+
+1.  **`mobile/App.tsx`**
+    *   **¿Qué es?**: Es el punto de entrada principal de la aplicación móvil.
+    *   **¿Por qué es importante?**: Aquí se inicializan los componentes principales, como la navegación entre pantallas y los "Contextos" (como el de autenticación y el del carrito), que envuelven toda la aplicación para que sus datos estén disponibles globalmente.
+
+2.  **`mobile/src/screens/HomeScreen.tsx`**
+    *   **¿Qué es?**: Es la pantalla principal que ven los usuarios al abrir la aplicación.
+    *   **¿Por qué es importante?**: Muestra cómo se consume la API del backend para obtener y mostrar la lista de productos. Utiliza componentes reutilizables como `ProductCard` para renderizar cada ítem.
+
+3.  **`mobile/src/contexts/CartContext.tsx`**
+    *   **¿Qué es?**: Es un "Contexto" de React que gestiona el estado del carrito de compras de forma global.
+    *   **¿Por qué es importante?**: Contiene la lógica para agregar productos, eliminarlos, cambiar la cantidad y calcular el total. Permite que cualquier pantalla o componente pueda acceder al estado del carrito sin necesidad de pasar la información manualmente, lo que simplifica enormemente el manejo de datos.
+
+4.  **`mobile/src/services/api.ts`**
+    *   **¿Qué es?**: Es un archivo de servicio que centraliza la comunicación con el backend.
+    *   **¿Por qué es importante?**: Define la URL base de la API y configura `axios` (o el cliente HTTP que se use) para realizar las peticiones. Tenerlo centralizado facilita la gestión de la configuración de la API, como añadir headers de autenticación a todas las peticiones una vez que el usuario inicia sesión.
+
+5.  **`mobile/src/components/ProductCard.tsx`**
+    *   **¿Qué es?**: Es un componente de UI reutilizable que muestra la vista previa de un producto.
+    *   **¿Por qué es importante?**: Es un ejemplo claro de cómo se componentiza la aplicación. En lugar de repetir el código para mostrar un producto en diferentes pantallas, se crea este componente una sola vez y se reutiliza, lo que hace el código más limpio, mantenible y escalable.

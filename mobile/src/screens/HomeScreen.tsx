@@ -1,0 +1,165 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, FlatList, StyleSheet, Alert, TextInput, RefreshControl } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { productsAPI, categoriesAPI, brandsAPI } from '../services/api';
+import { Product, Category, Brand } from '../types';
+import { useCart } from '../contexts/CartContext';
+import ProductCard from '../components/ProductCard';
+import FilterChips from '../components/FilterChips';
+
+const HomeScreen: React.FC = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<number | undefined>();
+  const [selectedBrand, setSelectedBrand] = useState<number | undefined>();
+
+  const navigation = useNavigation();
+  const { addToCart } = useCart();
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [productsResponse, categoriesResponse, brandsResponse] = await Promise.all([
+        productsAPI.getProducts(),
+        categoriesAPI.getCategories(),
+        brandsAPI.getBrands(),
+      ]);
+
+      setProducts(productsResponse.data);
+      setCategories(categoriesResponse.data);
+      setBrands(brandsResponse.data);
+    } catch (error) {
+      console.error("Error al cargar los datos:", error);
+      Alert.alert('Error', 'Fallo la carga de datos. Intenta nuevamente.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadData();
+  }, [loadData]);
+
+  const handleProductPress = (product: Product) => {
+    (navigation as any).navigate('ProductDetail', { product });
+  };
+
+  const handleAddToCart = (product: Product) => {
+    addToCart(product, 1);
+    Alert.alert('Éxito', `${product.name} añadido al carrito!`);
+  };
+
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         product.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = !selectedCategory || product.category?.id === selectedCategory;
+    const matchesBrand = !selectedBrand || product.brand?.id === selectedBrand;
+
+    return matchesSearch && matchesCategory && matchesBrand;
+  });
+
+  const renderProductItem = ({ item }: { item: Product }) => (
+    <View style={styles.productContainer}>
+      <ProductCard
+        product={item}
+        onPress={() => handleProductPress(item)}
+        onAddToCart={() => handleAddToCart(item)}
+      />
+    </View>
+  );
+
+  if (loading && !refreshing) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.infoText}>Cargando productos...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Buscar productos..."
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        clearButtonMode="always"
+      />
+
+      <FilterChips
+        categories={categories}
+        brands={brands}
+        selectedCategory={selectedCategory}
+        selectedBrand={selectedBrand}
+        onCategorySelect={setSelectedCategory}
+        onBrandSelect={setSelectedBrand}
+      />
+
+      <FlatList
+        data={filteredProducts}
+        renderItem={renderProductItem}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        contentContainerStyle={styles.productList}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        ListEmptyComponent={
+          <View style={styles.centerContainer}>
+            <Text style={styles.infoText}>No se encontraron productos</Text>
+          </View>
+        }
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F2F2F7',
+    paddingTop: 10,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  infoText: {
+    fontSize: 16,
+    color: '#8E8E93',
+    textAlign: 'center',
+  },
+  searchInput: {
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#E5E5EA',
+  },
+  productList: {
+    paddingHorizontal: 8,
+    paddingBottom: 20,
+  },
+  productContainer: {
+    width: '50%',
+    padding: 8,
+  },
+});
+
+export default HomeScreen;
